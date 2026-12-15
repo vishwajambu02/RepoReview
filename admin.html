@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>RepoReview Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0D1117; --card: #161B22; --text: #E6EDF3; --muted: #8B949E;
+      --violet: #7C3AED; --violet-hover: #6D28D9;
+      --pass: #3FB950; --warn: #D29922; --fail: #F85149; --line: #21262D; --radius: 12px;
+      --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+    header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 22px; }
+    h2 { font-size: 17px; margin: 32px 0 12px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+           padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+    .btn:hover { border-color: var(--violet); }
+    .btn.primary { background: var(--violet); border-color: var(--violet); }
+    .btn.primary:hover { background: var(--violet-hover); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+    .stat .num { font: 600 30px/1.1 var(--mono); }
+    .stat .label { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 32px 0 12px; }
+    .toolbar h2 { margin: 0; }
+    input[type=search] { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+                         padding: 8px 12px; font: inherit; font-size: 14px; min-width: 240px; }
+    input[type=search]:focus { outline: none; border-color: var(--violet); }
+    .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { width: 100%; border-collapse: collapse; min-width: 640px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    tr:last-child td { border-bottom: 0; }
+    td.mono, .mono { font-family: var(--mono); font-size: 13px; }
+    td.num { text-align: right; }
+    th.num { text-align: right; }
+    .score { font-family: var(--mono); font-weight: 600; }
+    .score.pass { color: var(--pass); } .score.warn { color: var(--warn); } .score.fail { color: var(--fail); }
+    .empty { padding: 28px; text-align: center; color: var(--muted); }
+    #msg { margin-top: 40px; text-align: center; }
+    #msg p { margin: 0 0 16px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>RepoReview Admin</h1>
+        <div class="muted small" id="updated">&nbsp;</div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="refresh" type="button">Refresh</button>
+        <button class="btn primary" id="export" type="button">Export users (CSV)</button>
+        <a class="btn" href="/">← Back to site</a>
+      </div>
+    </header>
+
+    <div id="msg" hidden></div>
+
+    <div id="content" hidden>
+      <section class="stats" id="stats"></section>
+
+      <div class="toolbar">
+        <h2>Users</h2>
+        <input type="search" id="search" placeholder="Search name or email" aria-label="Search users">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th><th>Email</th><th>Joined</th><th>Last login</th>
+              <th class="num">Logins</th><th class="num">Reviews</th>
+            </tr>
+          </thead>
+          <tbody id="users-body"></tbody>
+        </table>
+      </div>
+
+      <h2>Recent reviews</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>When</th><th>User</th><th>Repository</th><th class="num">Score</th></tr>
+          </thead>
+          <tbody id="reviews-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_KEY = "reporeview_session";
+    const $ = (id) => document.getElementById(id);
+    let data = { stats: {}, users: [], reviews: [] };
+
+    function getSession() {
+      const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      try {
+        const s = JSON.parse(raw);
+        return Date.now() > s.expiresAt ? null : s;
+      } catch { return null; }
+    }
+
+    // Everything user-supplied is inserted as plain text, so a name like "<script>" cannot run.
+    function el(tag, opts = {}, text) {
+      const node = document.createElement(tag);
+      if (opts.class) node.className = opts.class;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+    const fmt = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "-");
+
+    function showMessage(text, withLoginLink) {
+      $("content").hidden = true;
+      const box = $("msg");
+      box.replaceChildren(el("p", {}, text));
+      if (withLoginLink) {
+        const a = el("a", { class: "btn primary" }, "Go to RepoReview");
+        a.href = "/";
+        box.append(a);
+      }
+      box.hidden = false;
+    }
+
+    function renderStats() {
+      const s = data.stats;
+      const items = [
+        [s.total_users, "Total users"],
+        [s.new_this_week, "New in last 7 days"],
+        [s.active_24h, "Active in last 24h"],
+        [s.total_reviews, "Repos reviewed"],
+      ];
+      $("stats").replaceChildren(...items.map(([n, label]) => {
+        const card = el("div", { class: "card stat" });
+        card.append(el("div", { class: "num" }, String(n ?? 0)), el("div", { class: "label" }, label));
+        return card;
+      }));
+    }
+
+    function emptyRow(cols, text) {
+      const tr = el("tr");
+      const td = el("td", { class: "empty" }, text);
+      td.colSpan = cols;
+      tr.append(td);
+      return tr;
+    }
+
+    function renderUsers() {
+      const q = $("search").value.trim().toLowerCase();
+      const rows = data.users.filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+      const body = $("users-body");
+      if (!rows.length) {
+        body.replaceChildren(emptyRow(6, data.users.length ? "No users match your search." : "No one has logged in yet."));
+        return;
+      }
+      body.replaceChildren(...rows.map((u) => {
+        const tr = el("tr");
+        tr.append(
+          el("td", {}, u.name),
+          el("td", { class: "mono" }, u.email),
+          el("td", {}, fmt(u.first_login)),
+          el("td", {}, fmt(u.last_login)),
+          el("td", { class: "num mono" }, String(u.login_count)),
+          el("td", { class: "num mono" }, String(u.reviews)),
+        );
+        return tr;
+      }));
+    }
+
+    function renderReviews() {
+      const body = $("reviews-body");
+      if (!data.reviews.length) {
+        body.replaceChildren(emptyRow(4, "No reviews yet."));
+        return;
+      }
+      body.replaceChildren(...data.reviews.map((r) => {
+        const tr = el("tr");
+        const tone = r.score >= 75 ? "pass" : r.score >= 50 ? "warn" : "fail";
+        tr.append(
+          el("td", {}, fmt(r.created_at)),
+          el("td", { class: "mono" }, r.email),
+          el("td", { class: "mono" }, r.repo),
+          el("td", { class: "num" }, ""),
+        );
+        tr.lastChild.append(el("span", { class: `score ${tone}` }, String(r.score)));
+        return tr;
+      }));
+    }
+
+    function render() {
+      $("msg").hidden = true;
+      $("content").hidden = false;
+      renderStats();
+      renderUsers();
+      renderReviews();
+      $("updated").textContent = "Updated " + new Date().toLocaleTimeString();
+    }
+
+    async function load() {
+      const session = getSession();
+      if (!session) {
+        showMessage("Please log in on the main site first, then come back to this page.", true);
+        return;
+      }
+      $("updated").textContent = "Loading…";
+      try {
+        const res = await fetch("/api/admin/overview", { headers: { Authorization: "Bearer " + session.token } });
+        const body = await res.json().catch(() => ({}));
+        if (res.status === 401) return showMessage("Your login expired. Log in again on the main site.", true);
+        if (res.status === 403) return showMessage("This account is not the admin.", true);
+        if (!res.ok) throw new Error(body.error || "Request failed");
+        data = body;
+        render();
+      } catch (err) {
+        showMessage(err.message || "Could not load data.");
+      }
+    }
+
+    // Stops spreadsheet apps from running a name like "=HYPERLINK(...)" as a formula.
+    function csvCell(v) {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    function exportCsv() {
+      const header = ["Name", "Email", "First login", "Last login", "Logins", "Reviews"];
+      const rows = data.users.map((u) => [u.name, u.email, u.first_login, u.last_login, u.login_count, u.reviews]);
+      const csv = [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      link.download = "reporeview-users.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    $("refresh").addEventListener("click", load);
+    $("export").addEventListener("click", exportCsv);
+    $("search").addEventListener("input", renderUsers);
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RepoReview – Is your repo ready for recruiters?</title>
+  <meta name="description" content="Paste a GitHub project link and get a presentation score out of 100, with what to fix first.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- SPLASH: shown on open, "Review another", and "Review again" -->
+  <div id="splash" class="splash" role="presentation">
+    <div class="splash-glow"></div>
+    <div class="splash-inner">
+      <svg class="splash-graph" viewBox="0 0 220 120" width="220" height="120" aria-hidden="true">
+        <path class="g-line l1" pathLength="1" d="M20 80 H200"/>
+        <path class="g-line l2" pathLength="1" d="M60 80 C80 80 80 30 105 30 H125 C150 30 150 80 170 80"/>
+        <circle class="g-dot d1" cx="20" cy="80" r="8"/>
+        <circle class="g-dot d2" cx="60" cy="80" r="8"/>
+        <circle class="g-dot d3" cx="115" cy="30" r="8"/>
+        <circle class="g-dot d4" cx="170" cy="80" r="8"/>
+        <circle class="g-ring" cx="200" cy="80" r="12"/>
+        <path class="g-check" pathLength="1" d="M193 80 l5 5 l9 -10"/>
+      </svg>
+      <div class="splash-name" aria-label="RepoReview"></div>
+      <p class="splash-cmd mono"><span class="prompt">$</span> <span id="splash-type"></span><span class="caret"></span></p>
+      <div class="splash-bar"><i></i></div>
+    </div>
+    <button type="button" class="splash-skip" id="splash-skip">Skip</button>
+  </div>
+  <noscript><style>.splash{display:none}</style></noscript>
+
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <header class="topbar">
+    <a class="brand" href="#home">RepoReview</a>
+    <nav aria-label="Main">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#history" data-nav="history">History</a>
+      <a href="/admin" id="nav-admin" style="display:none">Admin</a>
+      <button type="button" class="btn btn-ghost btn-small" id="nav-auth-btn">Log in</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="screen-home" class="screen" aria-labelledby="home-title">
+      <div class="hero">
+        <p class="pill enter" style="--i:0"><span class="pulse"></span>Project presentation checker</p>
+        <h1 id="home-title">Is your repo ready for <span class="grad">recruiters?</span></h1>
+        <p class="lead enter" style="--i:3">Paste a public GitHub project link. You'll get a score out of 100 and a short list of what to fix first.</p>
+        <form id="review-form" class="review-form enter" style="--i:4" novalidate>
+          <label for="repo-url" class="sr-only">GitHub repository link</label>
+          <input id="repo-url" name="repo-url" type="text" class="mono" placeholder="github.com/username/project" autocomplete="off" spellcheck="false">
+          <button type="submit" class="btn btn-shine" id="review-btn">Review <span class="go" aria-hidden="true">→</span></button>
+        </form>
+        <p id="form-error" class="error" role="alert" hidden></p>
+        <p class="note enter" style="--i:5">This is a project presentation score. It doesn't judge whether your code is good.</p>
+      </div>
+
+      <div class="block">
+        <h2 class="reveal">How it works</h2>
+        <ol class="steps">
+          <li class="step spot reveal" style="--i:0"><span class="step-num mono">1</span><h3>Paste your link</h3><p>Any public GitHub repository.</p></li>
+          <li class="step spot reveal" style="--i:1"><span class="step-num mono">2</span><h3>Get your score</h3><p>Five checks, scored out of 100.</p></li>
+          <li class="step spot reveal" style="--i:2"><span class="step-num mono">3</span><h3>Fix and repeat</h3><p>Make one change, review again, watch the score.</p></li>
+        </ol>
+      </div>
+
+      <div class="block">
+        <h2 class="reveal">What we check</h2>
+        <ul class="weights">
+          <li class="reveal" style="--w:25%;--i:0"><span>README explains the project</span><b class="mono">25 pts</b><i></i></li>
+          <li class="reveal" style="--w:20%;--i:1"><span>Setup steps are given</span><b class="mono">20 pts</b><i></i></li>
+          <li class="reveal" style="--w:20%;--i:2"><span>Screenshots or live link</span><b class="mono">20 pts</b><i></i></li>
+          <li class="reveal" style="--w:20%;--i:3"><span>Clean files, no .env</span><b class="mono">20 pts</b><i></i></li>
+          <li class="reveal" style="--w:15%;--i:4"><span>Description and recent commits</span><b class="mono">15 pts</b><i></i></li>
+        </ul>
+      </div>
+
+      <div class="block">
+        <h2 class="reveal">Git and GitHub links</h2>
+        <div class="links reveal">
+          <a class="link-card spot" href="https://git-scm.com/" target="_blank" rel="noopener noreferrer">
+            <span class="tag mono">git</span><span class="arrow" aria-hidden="true">↗</span>
+            <h3>Git</h3><p>Download Git and set it up on your computer.</p>
+          </a>
+          <a class="link-card spot" href="https://github.com/" target="_blank" rel="noopener noreferrer">
+            <span class="tag mono">github</span><span class="arrow" aria-hidden="true">↗</span>
+            <h3>GitHub</h3><p>Host your project and share it with recruiters.</p>
+          </a>
+          <a class="link-card spot" href="https://git-scm.com/doc" target="_blank" rel="noopener noreferrer">
+            <span class="tag mono">docs</span><span class="arrow" aria-hidden="true">↗</span>
+            <h3>Git documentation</h3><p>Commands, a free book and reference pages.</p>
+          </a>
+          <a class="link-card spot" href="https://docs.github.com/en/get-started" target="_blank" rel="noopener noreferrer">
+            <span class="tag mono">guide</span><span class="arrow" aria-hidden="true">↗</span>
+            <h3>GitHub guides</h3><p>Start from your first repository.</p>
+          </a>
+          <a class="link-card spot" href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" target="_blank" rel="noopener noreferrer">
+            <span class="tag mono">readme</span><span class="arrow" aria-hidden="true">↗</span>
+            <h3>Writing a README</h3><p>What to put on the front page of your repo.</p>
+          </a>
+          <a class="link-card spot" href="https://github.com/github/gitignore" target="_blank" rel="noopener noreferrer">
+            <span class="tag mono">files</span><span class="arrow" aria-hidden="true">↗</span>
+            <h3>.gitignore templates</h3><p>Keep secrets and junk files out of your repo.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section id="screen-report" class="screen" aria-labelledby="report-title" hidden>
+      <div class="report-head">
+        <h2 id="report-title" class="mono">username / project</h2>
+        <button type="button" class="btn btn-ghost btn-small" id="review-another">+ Review another</button>
+      </div>
+      <p id="demo-note" class="note" hidden>Showing demo data. Connect your Flask backend to see real results.</p>
+
+      <div class="report-grid">
+        <div class="card score-card">
+          <svg id="score-ring" width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Score">
+            <circle class="ring-bg" cx="70" cy="70" r="56"/>
+            <circle class="ring-fg" id="ring-fg" cx="70" cy="70" r="56" transform="rotate(-90 70 70)"/>
+            <text id="score-num" x="70" y="76" text-anchor="middle">0</text>
+            <text x="70" y="98" text-anchor="middle" class="ring-sub">out of 100</text>
+          </svg>
+          <p class="muted small">Project presentation score</p>
+          <p id="score-change" class="small" hidden></p>
+        </div>
+
+        <div class="card">
+          <ul id="check-list" class="checks"></ul>
+        </div>
+      </div>
+
+      <div class="card fix-card">
+        <div>
+          <h3>Fix these first</h3>
+          <p id="fix-first"></p>
+        </div>
+        <button type="button" class="btn btn-shine" id="review-again">Review again</button>
+      </div>
+
+      <div class="card" id="ai-card" hidden>
+        <h3>Suggested README wording</h3>
+        <p id="ai-text" class="muted"></p>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="screen-history" class="screen" aria-labelledby="history-title" hidden>
+      <div class="report-head">
+        <h2 id="history-title">History</h2>
+        <button type="button" class="btn btn-ghost btn-small" id="clear-history" hidden>Clear history</button>
+      </div>
+      <p class="lead">Your earlier reviews, so you can see your score improve after each change.</p>
+      <div id="history-stats" class="stats" hidden>
+        <div class="card stat"><b id="stat-reviews">0</b><span>Reviews</span></div>
+        <div class="card stat"><b id="stat-repos">0</b><span>Repositories</span></div>
+        <div class="card stat"><b id="stat-best">0</b><span>Best score</span></div>
+      </div>
+      <div id="history-list"></div>
+      <div id="history-empty" class="empty card" hidden>
+        <p>No saved reviews yet. Run a review to track your score over time.</p>
+        <a class="btn btn-shine" href="#home">Start a review</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>RepoReview</span>
+    <a href="https://git-scm.com/" target="_blank" rel="noopener noreferrer">Git</a>
+    <a href="https://github.com/" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="https://docs.github.com/" target="_blank" rel="noopener noreferrer">GitHub Docs</a>
+  </footer>
+
+  <div id="loading" class="loading" hidden aria-live="polite">
+    <div class="scanner"><span></span></div>
+    <p>Reviewing repository…</p>
+    <p id="loading-step" class="mono muted small">Reading README</p>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="auth-modal" class="loading" hidden role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="card" style="width: min(400px, 92vw); position: relative;">
+      <button type="button" id="auth-close" class="splash-skip" style="top: 14px; right: 14px; bottom: auto;">✕</button>
+      <h2 id="auth-title">Sign in to RepoReview</h2>
+      <p class="muted small">Enter your name and email. We'll send a 6-digit OTP. We store your name and email only to manage sign-ins.</p>
+
+      <form id="auth-step-1" style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px;">
+        <input id="auth-name" type="text" placeholder="Your name" required>
+        <input id="auth-email" type="email" placeholder="you@example.com" required>
+        <label class="small muted" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+          <input id="auth-remember" type="checkbox" checked> Keep me logged in for 30 days
+        </label>
+        <button type="submit" class="btn btn-shine" id="send-otp-btn">Send OTP</button>
+      </form>
+
+      <form id="auth-step-2" hidden style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px;">
+        <p class="small">Code sent to <b id="auth-email-display"></b></p>
+        <input id="auth-otp" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" required class="mono">
+        <button type="submit" class="btn btn-shine" id="verify-otp-btn">Verify & Continue</button>
+        <button type="button" class="link" id="auth-back" style="background:none; border:0; cursor:pointer; text-align:left; padding:0;">← Change email</button>
+      </form>
+
+      <p id="auth-error" class="error" hidden></p>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+flask
+flask-cors
+requests
+itsdangerous
+gunicorn
+sqlalchemy
+psycopg[binary]
