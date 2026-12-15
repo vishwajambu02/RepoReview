@@ -6,7 +6,7 @@
 
 Get an instant score out of 100, a prioritized "fix these first" list, and AI-written README wording, in seconds.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-reporeview--rykb.onrender.com-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://reporeview-rykb.onrender.com)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-reporevieww.onrender.com-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://reporevieww.onrender.com)
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-backend-000000?logo=flask&logoColor=white)
